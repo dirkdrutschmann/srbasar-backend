@@ -20,6 +20,9 @@ env:
   DEPLOY_USER: redacted
   BACKEND_ROOT: redacted
   BACKEND_INCOMING: redacted
+  DEPLOY_PM2_USER: redacted
+  DEPLOY_PM2_HOME: redacted
+  DEPLOY_NODE_PATH: redacted
 
 jobs:
   quality:
@@ -93,7 +96,7 @@ jobs:
           set -euo pipefail
           ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/id_ed25519" \
             -o IdentitiesOnly=yes -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" \
-            "cd '$BACKEND_ROOT/current' && node -" < ops/disableDeployWatch.js
+            "cd '$BACKEND_ROOT/current' && runuser -u '$DEPLOY_PM2_USER' -- env PM2_HOME='$DEPLOY_PM2_HOME' PATH='$DEPLOY_NODE_PATH' node -" < ops/disableDeployWatch.js
 
       - name: Upload source archive
         shell: bash
@@ -120,4 +123,4 @@ jobs:
           staging="$BACKEND_ROOT/.incoming-${VERSION}-$$"
           ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/id_ed25519" \
             -o IdentitiesOnly=yes -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" \
-            "set -euo pipefail; mkdir -p '$staging'; tar --extract --gzip --file '$archive' --directory '$staging' --strip-components=1 --no-same-owner --no-same-permissions; bash '$staging/ops/deploy.sh' '$VERSION' '$staging'; rm -rf -- '$staging' '$archive'"
+            "set -euo pipefail; mkdir -p '$staging'; tar --extract --gzip --file '$archive' --directory '$staging' --strip-components=1 --no-same-owner --no-same-permissions; SRBASAR_PM2_USER='$DEPLOY_PM2_USER' SRBASAR_PM2_HOME='$DEPLOY_PM2_HOME' SRBASAR_NODE_BIN='/path/to/deploy/node/bin/node' bash '$staging/ops/deploy.sh' '$VERSION' '$staging'; rm -rf -- '$staging' '$archive'"
