@@ -7,12 +7,10 @@ noch versendet es Bewerbungen.
 
 ## Konfiguration und Betrieb
 
-`.env.ballersclub.example` als Vorlage verwenden. Die echte `.env.ballersclub`
-bleibt außerhalb von Git. Auf dem bestehenden Server liegt sie unter
-`/path/to/deploy/site/private/shared/.env.ballersclub` (Modus `0640`,
-Eigentümer `root`, Gruppe des PM2-Laufzeitkontos; auf dem bestehenden Server
-`deploy-group`). `ops/deploy.sh` stellt diese Leserechte vor jedem Import sicher und
-verlinkt die Datei in jedes Release. Die allgemeine `.env` bleibt unverändert.
+`.env.ballersclub.example` dient als Vorlage. Die produktive Datei
+liegt unter `shared/.env.ballersclub` im konfigurierten Backend-Verzeichnis.
+`ops/deploy.sh` setzt den Modus `0640`, weist sie der Gruppe des PM2-Laufzeitkontos
+zu und verlinkt sie in jedes Release.
 
 Variablen: `BALLERSCLUB_ENABLED`, `BALLERSCLUB_SHEET_URL`, `BALLERSCLUB_PHONE`
 (internationale Ziffern, ohne Plus), `BALLERSCLUB_EMAIL`, `BALLERSCLUB_CONTACT_NAME`,

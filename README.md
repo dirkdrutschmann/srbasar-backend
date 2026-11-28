@@ -108,12 +108,12 @@ git tag v1.0.8
 git push origin v1.0.8
 ```
 
-Der Deployment-Workflow verwendet auf dem ISPConfig-Server die Struktur
-`/path/to/deploy/site/private/{releases,shared,current}`. Die produktive
-`.env` liegt ausschließlich unter `private/shared/.env`; `current` wird nach
-erfolgreicher Installation atomar auf das neue Release gesetzt. PM2 lädt das
-Release anschließend per Graceful Reload. Der Healthcheck muss erfolgreich sein,
-sonst wird automatisch auf das vorherige Release zurückgeschaltet.
+GitHub Actions führt die Jobs im Original-Repository aus. Pull Requests aus
+Forks werden übersprungen. Der Deploy-Job nutzt die Verzeichnisse `releases` und
+`shared` unter dem konfigurierten Backend-Verzeichnis. Die produktive `.env`
+liegt in `shared/.env`. Nach erfolgreicher Installation schaltet der Workflow
+`current` atomar um und lädt PM2 per Graceful Reload. Bei einem fehlgeschlagenen
+Healthcheck aktiviert er das vorherige Release.
 
 Vor dem Upload deaktiviert die Action ausdrücklich alte PM2-Datei-Wächter nur
 für `srbasar-backend`, ohne die Prozesse zu stoppen. Ein bloßes `watch: false`
@@ -140,9 +140,11 @@ vor der Paginierung in der Datenbank. Spiele ohne Koordinaten erhalten `null`
 und werden nicht als Treffer im Umkreis ausgegeben. Ungültige Standortparameter
 liefern HTTP 400. Nutzerkoordinaten werden nicht in der Datenbank gespeichert.
 
-Für das Repository werden die Actions-Secrets `DEPLOY_SSH_KEY` und
-`DEPLOY_KNOWN_HOSTS` benötigt. Der private Schlüssel wird nicht im Repository
-gespeichert.
+Der Deploy-Job liest diese GitHub Actions Secrets:
+
+- `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`
+- `BACKEND_ROOT` für die Release-Struktur und `BACKEND_INCOMING` für Uploads
+- `DEPLOY_PM2_USER`, `DEPLOY_PM2_HOME` und `DEPLOY_NODE_BIN` für die PM2-Laufzeit
 
 ## 🗄️ Datenbank
 

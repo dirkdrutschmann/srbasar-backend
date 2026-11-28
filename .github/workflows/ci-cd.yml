@@ -7,7 +7,10 @@ on:
     tags: ['v*.*.*']
 
 concurrency:
-  group: srbasar-backend-production
+  group: >-
+    ${{ github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name != github.repository &&
+        format('fork-pr-{0}', github.run_id) || 'srbasar-backend-production' }}
   cancel-in-progress: false
 
 permissions:
@@ -15,18 +18,14 @@ permissions:
 
 env:
   NODE_VERSION: '24.x'
-  DEPLOY_HOST: redacted
-  DEPLOY_PORT: redacted
-  DEPLOY_USER: redacted
-  BACKEND_ROOT: redacted
-  BACKEND_INCOMING: redacted
-  DEPLOY_PM2_USER: redacted
-  DEPLOY_PM2_HOME: redacted
-  DEPLOY_NODE_PATH: redacted
 
 jobs:
   quality:
     name: Test backend
+    if: >-
+      github.repository == 'dirkdrutschmann/srbasar-backend' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -49,9 +48,21 @@ jobs:
 
   deploy:
     name: Deploy release tag
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      github.repository == 'dirkdrutschmann/srbasar-backend' &&
+      github.event_name == 'push' &&
+      startsWith(github.ref, 'refs/tags/v')
     needs: quality
     runs-on: ubuntu-latest
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      BACKEND_ROOT: ${{ secrets.BACKEND_ROOT }}
+      BACKEND_INCOMING: ${{ secrets.BACKEND_INCOMING }}
+      DEPLOY_PM2_USER: ${{ secrets.DEPLOY_PM2_USER }}
+      DEPLOY_PM2_HOME: ${{ secrets.DEPLOY_PM2_HOME }}
+      DEPLOY_NODE_BIN: ${{ secrets.DEPLOY_NODE_BIN }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -85,6 +96,13 @@ jobs:
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
+          for name in DEPLOY_HOST DEPLOY_PORT DEPLOY_USER BACKEND_ROOT BACKEND_INCOMING DEPLOY_PM2_USER DEPLOY_PM2_HOME DEPLOY_NODE_BIN DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            if [[ -z "${!name}" ]]; then
+              printf 'Missing Actions secret: %s\n' "$name" >&2
+              exit 78
+            fi
+          done
+
           install -m 700 -d "$HOME/.ssh"
           printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/id_ed25519"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
@@ -94,9 +112,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/id_ed25519" \
-            -o IdentitiesOnly=yes -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" \
-            "cd '$BACKEND_ROOT/current' && runuser -u '$DEPLOY_PM2_USER' -- env PM2_HOME='$DEPLOY_PM2_HOME' PATH='$DEPLOY_NODE_PATH' node -" < ops/disableDeployWatch.js
+          ssh_options=(-p "$DEPLOY_PORT" -i "$HOME/.ssh/id_ed25519"
+            -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          pm2_path="$(dirname -- "$DEPLOY_NODE_BIN"):/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+          printf -v remote_command 'cd %q && runuser -u %q -- env PM2_HOME=%q PATH=%q %q -' \
+            "$BACKEND_ROOT/current" "$DEPLOY_PM2_USER" "$DEPLOY_PM2_HOME" "$pm2_path" "$DEPLOY_NODE_BIN"
+          ssh "${ssh_options[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "$remote_command" < ops/disableDeployWatch.js
 
       - name: Upload source archive
         shell: bash
@@ -104,14 +125,16 @@ jobs:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
           set -euo pipefail
+          ssh_options=(-p "$DEPLOY_PORT" -i "$HOME/.ssh/id_ed25519"
+            -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes)
           archive="$BACKEND_INCOMING/srbasar-backend-${VERSION}.tar.gz"
-          ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/id_ed25519" \
-            -o IdentitiesOnly=yes -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" \
-            "install -d -m 700 '$BACKEND_INCOMING'"
+          temporary_archive="$archive.tmp.$$"
+          printf -v mkdir_command 'install -d -m 700 -- %q' "$BACKEND_INCOMING"
+          printf -v upload_command 'set -e; cat > %q; mv -f -- %q %q' \
+            "$temporary_archive" "$temporary_archive" "$archive"
+          ssh "${ssh_options[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "$mkdir_command"
           git archive --format=tar.gz --prefix=source/ "$GITHUB_SHA" | \
-            ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/id_ed25519" \
-            -o IdentitiesOnly=yes -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" \
-            "tmp='$archive.tmp.$$'; cat > \"\$tmp\"; mv -f \"\$tmp\" '$archive'"
+            ssh "${ssh_options[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "$upload_command"
 
       - name: Activate release
         shell: bash
@@ -119,8 +142,24 @@ jobs:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
           set -euo pipefail
+          ssh_options=(-p "$DEPLOY_PORT" -i "$HOME/.ssh/id_ed25519"
+            -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes)
           archive="$BACKEND_INCOMING/srbasar-backend-${VERSION}.tar.gz"
           staging="$BACKEND_ROOT/.incoming-${VERSION}-$$"
-          ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/id_ed25519" \
-            -o IdentitiesOnly=yes -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" \
-            "set -euo pipefail; mkdir -p '$staging'; tar --extract --gzip --file '$archive' --directory '$staging' --strip-components=1 --no-same-owner --no-same-permissions; SRBASAR_PM2_USER='$DEPLOY_PM2_USER' SRBASAR_PM2_HOME='$DEPLOY_PM2_HOME' SRBASAR_NODE_BIN='/path/to/deploy/node/bin/node' bash '$staging/ops/deploy.sh' '$VERSION' '$staging'; rm -rf -- '$staging' '$archive'"
+          printf -v remote_command 'bash -s -- %q %q %q %q %q %q %q' \
+            "$VERSION" "$archive" "$staging" "$BACKEND_ROOT" "$DEPLOY_PM2_USER" "$DEPLOY_PM2_HOME" "$DEPLOY_NODE_BIN"
+          ssh "${ssh_options[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "$remote_command" <<'REMOTE'
+          set -euo pipefail
+          version="$1"
+          archive="$2"
+          staging="$3"
+          export SRBASAR_BACKEND_ROOT="$4"
+          export SRBASAR_PM2_USER="$5"
+          export SRBASAR_PM2_HOME="$6"
+          export SRBASAR_NODE_BIN="$7"
+          mkdir -p "$staging"
+          tar --extract --gzip --file "$archive" --directory "$staging" \
+            --strip-components=1 --no-same-owner --no-same-permissions
+          bash "$staging/ops/deploy.sh" "$version" "$staging"
+          rm -rf -- "$staging" "$archive"
+          REMOTE

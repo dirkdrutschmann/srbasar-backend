@@ -18,15 +18,15 @@ pushd "$SOURCE_DIR" >/dev/null
 npm run audit:production
 popd >/dev/null
 
-APP_ROOT="${SRBASAR_BACKEND_ROOT:-/path/to/deploy/site/private}"
+APP_ROOT="${SRBASAR_BACKEND_ROOT:?Set SRBASAR_BACKEND_ROOT for deployment}"
 CURRENT_LINK="$APP_ROOT/current"
 SHARED_DIR="$APP_ROOT/shared"
 RELEASES_DIR="$APP_ROOT/releases"
 STABLE_SCRIPT="$APP_ROOT/src/app.js"
 STAGING_DIR="$RELEASES_DIR/.staging"
 RELEASE_DIR="$RELEASES_DIR/$VERSION"
-PM2_USER="${SRBASAR_PM2_USER:-deploy-account}"
-PM2_HOME_DIR="${SRBASAR_PM2_HOME:-/path/to/deploy/pm2/.pm2}"
+PM2_USER="${SRBASAR_PM2_USER:?Set SRBASAR_PM2_USER for deployment}"
+PM2_HOME_DIR="${SRBASAR_PM2_HOME:?Set SRBASAR_PM2_HOME for deployment}"
 PM2_BIN="${SRBASAR_PM2_BIN:-pm2}"
 
 if [[ "$(id -u)" -ne 0 ]]; then
