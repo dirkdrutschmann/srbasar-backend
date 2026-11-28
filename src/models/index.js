@@ -1,7 +1,6 @@
 const Spiel = require('./Spiel');
 const Verein = require('./Verein');
 const SrQualifikation = require('./SrQualifikation');
-const User = require('./User');
 const Hall = require('./Hall');
 const GeocodingCache = require('./GeocodingCache');
 const { BallersTournament, BallersSync, BallersHallMapping } = require('../modules/ballersclub/models');
@@ -31,7 +30,6 @@ module.exports = {
   Spiel,
   Verein,
   SrQualifikation,
-  User,
   Hall,
   GeocodingCache,
   BallersTournament,

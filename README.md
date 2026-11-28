@@ -56,19 +56,6 @@ Die API-Dokumentation ist über Swagger UI verfügbar:
 - Mit `latitude`, `longitude`, `radiusKm` und `nearbyOnly=true` übernimmt die API auch Umkreisfilter und Entfernungssortierung (`sortBy=distance`); gespeicherte Hallenkoordinaten werden dabei wiederverwendet
 - Jede Sortierung erhält als stabile Tie-Breaker Spieldatum/-zeit und Hallenname aufsteigend
 
-#### Benutzer
-
-- `POST /api/users/login` - Benutzer anmelden
-- `POST /api/users/forgot-password` - Passwort vergessen
-- `POST /api/users/reset-password` - Passwort zurücksetzen
-- `GET /api/users/profile` - Benutzerprofil abrufen
-- `PUT /api/users/profile` - Benutzerprofil aktualisieren
-
-#### Vereine
-
-- `GET /api/vereine` - Alle Vereine abrufen (mit Paginierung und Suchfunktion) 🔐
-- `PATCH /api/vereine/:vereinId/hideLink` - hideLink für einen Verein aktualisieren (nur für Administratoren) 🔐
-
 ## 🔧 Entwicklung
 
 ### Verfügbare Scripts
@@ -152,17 +139,9 @@ Das System verwendet SQLite als Datenbank mit Sequelize als ORM.
 
 ### Modelle
 
-- **User** - Benutzerverwaltung
 - **Spiel** - Basketball-Spiele
 - **Verein** - Basketball-Vereine
 - **SrQualifikation** - Schiedsrichter-Qualifikationen
-
-## 📧 E-Mail-Service
-
-Integrierter E-Mail-Service mit Handlebars-Templates für:
-
-- Passwort-Reset
-- Benachrichtigungen
 
 ## 🔄 Cron-Jobs
 
@@ -176,7 +155,6 @@ Automatisierte Aufgaben für:
 
 ## 🛡️ Sicherheit
 
-- JWT-basierte Authentifizierung
 - Helmet.js für Sicherheits-Header
 - CORS-Konfiguration
 - Eingabevalidierung
@@ -188,11 +166,7 @@ Erstelle eine `.env`-Datei mit folgenden Variablen:
 ```env
 PORT=3000
 NODE_ENV=development
-JWT_SECRET=your-secret-key
-SMTP_HOST=smtp.example.com
-SMTP_PORT=587
-SMTP_USER=your-email@example.com
-SMTP_PASS=your-password
+ALLOWED_ORIGINS=http://localhost:5173
 ```
 
 ## 🤝 Beitragen

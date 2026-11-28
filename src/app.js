@@ -2,14 +2,10 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
-const { User } = require('./models');
 require('dotenv').config();
 
 const healthRoutes = require('./routes/healthRoutes');
 const spieleRoutes = require('./routes/spieleRoutes');
-const userRoutes = require('./routes/userRoutes');
-const vereinRoutes = require('./routes/vereinRoutes');
-const adminRoutes = require('./routes/adminRoutes');
 const { sequelize } = require('./config/database');
 const cronService = require('./services/cronService');
 const ballersClub = require('./modules/ballersclub');
@@ -60,9 +56,6 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use('/v1/health', healthRoutes);
 app.use('/v1/spiele', spieleRoutes);
-app.use('/v1/users', userRoutes);
-app.use('/v1/vereine', vereinRoutes);
-app.use('/v1/admin', adminRoutes);
 app.use('/v1/ballersclub', ballersClub.router);
 
 // Swagger JSON
