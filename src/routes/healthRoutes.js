@@ -21,6 +21,9 @@ const router = express.Router();
  *                 status:
  *                   type: string
  *                   example: "healthy"
+ *                 version:
+ *                   type: string
+ *                   description: Version des laufenden Backend-Releases
  *                 message:
  *                   type: string
  *                   description: Statusmeldung
@@ -38,6 +41,9 @@ const router = express.Router();
  *                 status:
  *                   type: string
  *                   example: "unhealthy"
+ *                 version:
+ *                   type: string
+ *                   description: Version des laufenden Backend-Releases
  *                 message:
  *                   type: string
  *                   description: Fehlermeldung
@@ -46,7 +52,13 @@ const router = express.Router();
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/Error'
+ *               allOf:
+ *                 - $ref: '#/components/schemas/Error'
+ *                 - type: object
+ *                   properties:
+ *                     version:
+ *                       type: string
+ *                       description: Version des laufenden Backend-Releases
  */
 router.get('/', healthController.getHealth);
 

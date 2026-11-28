@@ -1,3 +1,4 @@
+const { version } = require('../../package.json');
 const healthService = require('../services/healthService');
 const bbnService = require('../services/teamSLService');
 
@@ -7,10 +8,11 @@ class HealthController {
       const healthStatus = await healthService.performHealthCheck();
       const statusCode = healthStatus.status === 'healthy' ? 200 : 503;
       
-      res.status(statusCode).json(healthStatus);
+      res.status(statusCode).json({ ...healthStatus, version });
     } catch (error) {
       res.status(500).json({
         status: 'error',
+        version,
         message: 'Fehler bei der Gesundheitsprüfung',
         error: error.message
       });
